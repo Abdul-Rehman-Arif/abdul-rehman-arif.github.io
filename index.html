@@ -7,6 +7,12 @@ It is used only by its owner and is not offered to the public.</p>
 <div id="tok" style="display:none;border:2px solid #0b57d0;border-radius:8px;padding:16px;margin:20px 0;background:#eef4ff">
 <h2 style="margin-top:0">Your token</h2>
 <p id="toklabel"></p>
+<div id="exch" style="display:none;margin-bottom:12px">
+<label>App ID<br><input id="appid" value="1530417818968342" style="width:100%;font-size:15px;padding:6px"></label><br><br>
+<label>App Secret (Meta app dashboard &rarr; App settings &rarr; Basic &rarr; App secret &rarr; Show)<br>
+<input id="appsecret" type="password" autocomplete="off" style="width:100%;font-size:15px;padding:6px"></label><br><br>
+<button id="exbtn" style="font-size:16px;padding:8px 16px">Get token</button> <span id="exmsg"></span>
+</div>
 <textarea id="tokval" readonly style="width:100%;height:110px;font-family:monospace;font-size:13px"></textarea>
 <p><button id="tokcopy" style="font-size:16px;padding:8px 16px">Copy</button> <span id="tokmsg"></span></p>
 <p style="font-size:14px;color:#555">This is shown only in your browser and is not sent anywhere. Save it as a GitHub secret, then close this page.</p>
@@ -22,10 +28,37 @@ It is used only by its owner and is not offered to the public.</p>
   box.style.display = "block";
   if (err) { document.getElementById("toklabel").textContent = "Meta returned an error: " + err; return; }
   var isCode = !(p.get("access_token") || q.get("access_token"));
+  val = val.replace(/#_$/, "");
   document.getElementById("toklabel").textContent = isCode
-    ? "Meta sent a one-time CODE (not the token itself). Copy it and tell Claude it is a code."
+    ? "Meta sent a one-time code. Paste your App Secret below and click Get token (do this within a few minutes)."
     : "Copy this and save it in GitHub as the secret IG_ACCESS_TOKEN.";
-  document.getElementById("tokval").value = val.replace(/#_$/, "");
+  document.getElementById("tokval").value = isCode ? "" : val;
+  if (isCode) {
+    document.getElementById("exch").style.display = "block";
+    document.getElementById("exbtn").onclick = function () {
+      var secret = document.getElementById("appsecret").value.trim();
+      var msg = document.getElementById("exmsg");
+      if (!secret) { msg.textContent = "Paste the App Secret first."; return; }
+      msg.textContent = "Getting token...";
+      var u = "https://graph.facebook.com/v21.0/oauth/access_token?" + new URLSearchParams({
+        client_id: document.getElementById("appid").value.trim(),
+        client_secret: secret,
+        redirect_uri: location.origin + "/",
+        code: val
+      });
+      fetch(u).then(function (r) { return r.json(); }).then(function (d) {
+        if (d.access_token) {
+          document.getElementById("tokval").value = d.access_token;
+          document.getElementById("toklabel").textContent = "Done! Copy this and save it in GitHub as the secret IG_ACCESS_TOKEN.";
+          document.getElementById("exch").style.display = "none";
+          document.getElementById("appsecret").value = "";
+        } else {
+          msg.textContent = "Meta said: " + ((d.error && d.error.message) || JSON.stringify(d)) +
+            " - if the code expired or was used, open the Login URL again for a fresh one.";
+        }
+      }).catch(function (e) { msg.textContent = "Network error: " + e; });
+    };
+  }
   document.getElementById("tokcopy").onclick = function () {
     var t = document.getElementById("tokval"); t.select();
     navigator.clipboard.writeText(t.value).then(function () { document.getElementById("tokmsg").textContent = "Copied!"; });
