@@ -4,5 +4,34 @@
 <h1>Shorts Poster</h1>
 <p>Shorts Poster is a personal tool that uploads my own short videos to my own YouTube channel and Instagram account at times I choose.
 It is used only by its owner and is not offered to the public.</p>
+<div id="tok" style="display:none;border:2px solid #0b57d0;border-radius:8px;padding:16px;margin:20px 0;background:#eef4ff">
+<h2 style="margin-top:0">Your token</h2>
+<p id="toklabel"></p>
+<textarea id="tokval" readonly style="width:100%;height:110px;font-family:monospace;font-size:13px"></textarea>
+<p><button id="tokcopy" style="font-size:16px;padding:8px 16px">Copy</button> <span id="tokmsg"></span></p>
+<p style="font-size:14px;color:#555">This is shown only in your browser and is not sent anywhere. Save it as a GitHub secret, then close this page.</p>
+</div>
+<script>
+(function () {
+  var p = new URLSearchParams(location.hash.slice(1));
+  var q = new URLSearchParams(location.search);
+  var val = p.get("access_token") || q.get("access_token") || p.get("code") || q.get("code");
+  var err = p.get("error_description") || q.get("error_description") || q.get("error_message");
+  var box = document.getElementById("tok");
+  if (!val && !err) return;
+  box.style.display = "block";
+  if (err) { document.getElementById("toklabel").textContent = "Meta returned an error: " + err; return; }
+  var isCode = !(p.get("access_token") || q.get("access_token"));
+  document.getElementById("toklabel").textContent = isCode
+    ? "Meta sent a one-time CODE (not the token itself). Copy it and tell Claude it is a code."
+    : "Copy this and save it in GitHub as the secret IG_ACCESS_TOKEN.";
+  document.getElementById("tokval").value = val.replace(/#_$/, "");
+  document.getElementById("tokcopy").onclick = function () {
+    var t = document.getElementById("tokval"); t.select();
+    navigator.clipboard.writeText(t.value).then(function () { document.getElementById("tokmsg").textContent = "Copied!"; });
+  };
+  history.replaceState(null, "", location.pathname);
+})();
+</script>
 <p><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a></p>
 </body></html>
